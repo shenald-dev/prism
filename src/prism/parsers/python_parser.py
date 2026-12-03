@@ -5,10 +5,9 @@ static/class method decorators, async def, and await expressions.
 """
 
 import ast
-from pathlib import Path
 from typing import Dict, List, Optional
 
-from prism.parsers.base import CallSite, ParsedFile, Symbol
+from prism.parsers.base import CallSite, ParsedFile, Symbol, is_test_file_path
 
 
 class PythonASTVisitor(ast.NodeVisitor):
@@ -21,11 +20,7 @@ class PythonASTVisitor(ast.NodeVisitor):
         self.scope_stack: List[str] = ["<module>"]
         self.current_class: Optional[str] = None
         self.await_depth: int = 0
-        self.is_test_file = (
-            "test" in Path(file_path).parts
-            or Path(file_path).name.startswith("test_")
-            or Path(file_path).name.endswith("_test.py")
-        )
+        self.is_test_file = is_test_file_path(file_path)
 
     @property
     def current_scope(self) -> str:
@@ -155,7 +150,7 @@ class PythonASTVisitor(ast.NodeVisitor):
         sig_suffix = f" -> {ret_type}" if ret_type else ""
         signature = f"{sig_prefix} {node.name}({', '.join(sig_parts)}){sig_suffix}"
         docstring = ast.get_docstring(node)
-        is_test = self.is_test_file or node.name.startswith("test_")
+        is_test = self.is_test_file
 
         symbol = Symbol(
             name=node.name,
@@ -185,7 +180,7 @@ class PythonASTVisitor(ast.NodeVisitor):
         self.scope_stack.pop()
 
     def visit_ClassDef(self, node: ast.ClassDef):
-        is_test = self.is_test_file or node.name.startswith("Test")
+        is_test = self.is_test_file
         decorator_names = set()
         for d in node.decorator_list:
             if isinstance(d, ast.Name):

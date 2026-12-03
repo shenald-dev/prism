@@ -5,10 +5,9 @@ Supports ES6+, TypeScript type annotations, arrow functions, and multi-line para
 """
 
 import re
-from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from prism.parsers.base import CallSite, ParsedFile, Symbol
+from prism.parsers.base import CallSite, ParsedFile, Symbol, is_test_file_path
 
 # Multi-line or single-line function declaration
 # export [default] [async] function name(...)
@@ -176,11 +175,7 @@ def parse_js_ts_file(file_path: str, code: str) -> ParsedFile:
     call_sites: List[CallSite] = []
     imports = _extract_imports(code)
 
-    is_test_file = (
-        "test" in Path(file_path).parts
-        or "__tests__" in Path(file_path).parts
-        or Path(file_path).name.endswith((".test.ts", ".test.js", ".spec.ts", ".spec.js"))
-    )
+    is_test_file = is_test_file_path(file_path)
 
     # 1. Extract Symbols
     for lineno, line in enumerate(lines, start=1):
@@ -208,7 +203,7 @@ def parse_js_ts_file(file_path: str, code: str) -> ParsedFile:
                     min_required_params=min_req,
                     has_varargs=has_rest,
                     signature=f"{prefix} {name}({sig_params})",
-                    is_test=is_test_file or name.startswith("test"),
+                    is_test=is_test_file,
                     is_async=is_async,
                 )
             )
@@ -235,7 +230,7 @@ def parse_js_ts_file(file_path: str, code: str) -> ParsedFile:
                     min_required_params=min_req,
                     has_varargs=has_rest,
                     signature=f"{prefix}{name} = {async_prefix}({sig_params}) =>",
-                    is_test=is_test_file or name.startswith("test"),
+                    is_test=is_test_file,
                     is_async=is_async,
                 )
             )
@@ -261,7 +256,7 @@ def parse_js_ts_file(file_path: str, code: str) -> ParsedFile:
                         min_required_params=min_req,
                         has_varargs=has_rest,
                         signature=f"{name}({sig_params})",
-                        is_test=is_test_file or name.startswith("test"),
+                        is_test=is_test_file,
                         is_async=is_async,
                     )
                 )

@@ -96,3 +96,22 @@ def test_get_git_diff_lines_in_real_repo(tmp_path: Path):
     diffs = get_git_diff_lines(tmp_path)
     assert "hello.py" in diffs
     assert 1 in diffs["hello.py"]
+
+
+def test_parse_unified_diff_ignores_deleted_file_hunks():
+    diff_text = """diff --git a/src/app.py b/src/app.py
+--- a/src/app.py
++++ b/src/app.py
+@@ -10,0 +11,1 @@
++x = 1
+diff --git a/src/old.py b/src/old.py
+deleted file mode 100644
+--- a/src/old.py
++++ /dev/null
+@@ -1,5 +0,0 @@
+-def old():
+-    pass
+"""
+    result = _parse_unified_diff(diff_text)
+    assert result["src/app.py"] == {11}
+    assert "/dev/null" not in result

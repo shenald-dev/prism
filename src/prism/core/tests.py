@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Set
 
-from prism.parsers.base import Symbol
+from prism.parsers.base import Symbol, is_test_file_path
 
 
 @dataclass
@@ -44,12 +44,7 @@ def analyze_test_impact(
 
     for func_id in all_affected_functions:
         file_part, func_name = func_id.split("::", 1) if "::" in func_id else (func_id, "")
-        is_test = (
-            "test" in file_part.lower()
-            or func_name.startswith("test_")
-            or func_name.startswith("Test")
-        )
-        if is_test:
+        if is_test_file_path(file_part):
             impacted_files.add(file_part)
             if func_name and func_name != "<module>":
                 impacted_cases.add(f"{file_part}::{func_name}")

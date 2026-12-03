@@ -7,7 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Dict, List, Set, Tuple, Union
 
-from prism.parsers.base import CallSite, Symbol
+from prism.parsers.base import CallSite, Symbol, is_test_file_path
 
 
 @dataclass
@@ -118,8 +118,7 @@ class DependencyGraph:
                 caller_sym = self.symbols.get(call.caller_identifier)
                 is_test = (
                     (caller_sym.is_test if caller_sym else False)
-                    or call.caller_name.startswith("test_")
-                    or "test" in call.file_path.lower()
+                    or is_test_file_path(call.file_path)
                 )
 
                 node = CallerNode(

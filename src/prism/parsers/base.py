@@ -3,7 +3,30 @@ Base representations for AST symbols, function signatures, call sites, and impor
 """
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Dict, List, Optional
+
+TEST_DIR_NAMES = {"test", "tests", "__tests__"}
+TEST_FILE_SUFFIXES = (
+    "_test.py",
+    ".test.ts",
+    ".test.js",
+    ".test.tsx",
+    ".test.jsx",
+    ".spec.ts",
+    ".spec.js",
+    ".spec.tsx",
+    ".spec.jsx",
+)
+
+
+def is_test_file_path(file_path: str) -> bool:
+    """Return True if file_path follows standard Python or JS/TS test conventions."""
+    p = Path(file_path.replace("\\", "/"))
+    if any(part.lower() in TEST_DIR_NAMES for part in p.parts[:-1]):
+        return True
+    name = p.name.lower()
+    return name.startswith("test_") or name.endswith(TEST_FILE_SUFFIXES)
 
 
 @dataclass

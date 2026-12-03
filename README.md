@@ -395,7 +395,8 @@ jobs:
 
       - name: Run PRISM Blast Radius Radar
         run: |
-          prism scan --base origin/main --format sarif --output prism.sarif --format markdown > prism-summary.md
+          prism scan --base origin/main --format sarif --output prism.sarif
+          prism scan --base origin/main --format markdown > prism-summary.md
           cat prism-summary.md >> $GITHUB_STEP_SUMMARY
         continue-on-error: true
 

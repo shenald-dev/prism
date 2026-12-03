@@ -62,3 +62,47 @@ def test_generate_patch_and_apply(tmp_path):
     assert count == 1
     new_content = f.read_text()
     assert "data = await fetch_users()" in new_content
+
+
+def test_remediate_snippet_with_kwargs_and_return():
+    v_call = ContractViolation(
+        callee_name="fetch_data",
+        callee_file="api.py",
+        caller_identifier="main.py::run",
+        caller_file="main.py",
+        caller_line=10,
+        severity="CRITICAL",
+        reason="Unawaited coroutine call: 'fetch_data' is an async function",
+        snippet="fetch_data(timeout=5)",
+        suggested_fix="Add await",
+    )
+    _, repl_call = PatchGenerator.remediate_snippet(v_call)
+    assert repl_call == "await fetch_data(timeout=5)"
+
+    v_ret = ContractViolation(
+        callee_name="fetch_data",
+        callee_file="api.py",
+        caller_identifier="main.py::run",
+        caller_file="main.py",
+        caller_line=11,
+        severity="CRITICAL",
+        reason="Unawaited coroutine call: 'fetch_data' is an async function",
+        snippet="return fetch_data(timeout=5)",
+        suggested_fix="Add await",
+    )
+    _, repl_ret = PatchGenerator.remediate_snippet(v_ret)
+    assert repl_ret == "return await fetch_data(timeout=5)"
+
+    v_method = ContractViolation(
+        callee_name="fetch_data",
+        callee_file="api.py",
+        caller_identifier="main.py::run",
+        caller_file="main.py",
+        caller_line=12,
+        severity="CRITICAL",
+        reason="Unawaited coroutine call: 'fetch_data' is an async function",
+        snippet="res = self.client.fetch_data(id=1)",
+        suggested_fix="Add await",
+    )
+    _, repl_method = PatchGenerator.remediate_snippet(v_method)
+    assert repl_method == "res = await self.client.fetch_data(id=1)"

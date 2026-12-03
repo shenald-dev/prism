@@ -3,7 +3,7 @@ Visual Dependency & Blast Radius Diagram Exporter.
 Exports topological cascades to Mermaid.js and DOT/Graphviz formats.
 """
 
-from typing import List, Set
+from typing import List
 
 from prism.core.blast import BlastRadiusReport
 from prism.core.graph import CallerNode
@@ -34,17 +34,10 @@ def export_mermaid(report: BlastRadiusReport) -> str:
         "    classDef broken fill:#c0392b,stroke:#e74c3c,stroke-width:3px,stroke-dasharray: 5 5,color:#fff;",
     ]
 
-    target_nodes: Set[str] = set()
-    direct_nodes: Set[str] = set()
-    transitive_nodes: Set[str] = set()
-    test_nodes: Set[str] = set()
-    broken_nodes: Set[str] = set()
-
     broken_callers = {v.caller_identifier for v in report.all_violations}
 
     for sb in report.symbol_blasts:
         target_id = _sanitize_id(sb.symbol.identifier)
-        target_nodes.add(target_id)
         lines.append(f'    {target_id}["💎 {sb.symbol.name}"]:::target')
 
         def _add_nodes_and_edges(nodes: List[CallerNode], parent_id: str):
@@ -54,16 +47,12 @@ def export_mermaid(report: BlastRadiusReport) -> str:
                 edge_label = f"L{node.depth}"
 
                 if node.caller_symbol in broken_callers:
-                    broken_nodes.add(node_id)
                     lines.append(f'    {node_id}["🚨 {label}\\n(Broken Contract)"]:::broken')
                 elif node.is_test:
-                    test_nodes.add(node_id)
                     lines.append(f'    {node_id}["🧪 {label}"]:::test')
                 elif node.depth == 1:
-                    direct_nodes.add(node_id)
                     lines.append(f'    {node_id}["⚡ {label}"]:::direct')
                 else:
-                    transitive_nodes.add(node_id)
                     lines.append(f'    {node_id}["🌊 {label}"]:::transitive')
 
                 lines.append(f"    {node_id} -->|{edge_label}| {parent_id}")

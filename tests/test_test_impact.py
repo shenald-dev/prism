@@ -33,3 +33,21 @@ def test_run_impacted_tests_empty(tmp_path: Path):
     updated = run_impacted_tests(summary, tmp_path)
     assert updated.execution_success is True
     assert "No impacted tests" in updated.execution_result
+
+
+def test_analyze_test_impact_ignores_non_test_source_files():
+    sym = Symbol("compute", "function", "src/core.py", 1, 5)
+    all_affected_functions = {
+        "src/core.py::compute",
+        "src/prism/core/tests.py::run_helper",
+        "src/prism/cli.py::test_impact_command",
+        "tests/test_core.py::test_compute",
+    }
+    summary = analyze_test_impact(
+        modified_symbols=[sym],
+        all_affected_functions=all_affected_functions,
+        all_affected_files={"src/core.py", "src/prism/core/tests.py", "src/prism/cli.py", "tests/test_core.py"},
+    )
+    assert summary.impacted_test_files == ["tests/test_core.py"]
+    assert summary.impacted_test_cases == ["tests/test_core.py::test_compute"]
+    assert summary.recommended_command == ["pytest", "tests/test_core.py"]

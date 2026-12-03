@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**[Fixed]:** Fixed `PatchGenerator.remediate_snippet` inserting `await` inside keyword arguments or comparisons when `=` appears in call arguments (`fetch(timeout=5)`), and scoped `await` insertion/removal directly to the target call expression.
+**[Fixed]:** Split SARIF and Markdown invocations in `prism ci init` workflow template so `--format markdown` no longer overwrites `--format sarif` when generating `prism.sarif`.
+**[Fixed]:** Replaced substring `"test"` path/symbol heuristics with `is_test_file_path` across parsers, dependency graph, and test impact analysis so source modules like `src/prism/core/tests.py` or `test_impact_command` are not misclassified as pytest test targets.
+**[Fixed]:** Reset active diff file state in `_parse_unified_diff` on `diff --git` and `+++ /dev/null` headers so deleted files cannot bleed hunks into preceding files.
+
 **[Fixed]:** Resolved regex operator precedence in `METHOD_DECL_REGEX` allowing TypeScript class methods with visibility modifiers (`public`, `private`, `protected`, `static`) to be accurately extracted as symbol definitions.
 **[Fixed]:** Added `"async"` to the excluded keyword tuple in JavaScript/TypeScript call invocation parsing, preventing async arrow functions from creating bogus call sites to a non-existent `'async'` function.
 **[Fixed]:** Deduplicated direct caller function identifiers in `BlastRadiusReport.transitive_callers_count` and impact scoring calculations to prevent multi-symbol shared callers from undercounting or zeroing out transitive callers.

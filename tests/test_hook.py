@@ -22,5 +22,6 @@ def test_init_github_actions_workflow(tmp_path: Path):
     assert workflow_file == tmp_path / ".github" / "workflows" / "prism-radar.yml"
     content = workflow_file.read_text(encoding="utf-8")
     assert "name: PRISM Blast Radius Radar" in content
-    assert "prism scan --base origin/main" in content
+    assert "prism scan --base origin/main --format sarif --output prism.sarif" in content
+    assert "prism scan --base origin/main --format markdown > prism-summary.md" in content
     assert "upload-sarif" in content

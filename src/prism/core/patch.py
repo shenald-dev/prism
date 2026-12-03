@@ -3,6 +3,7 @@ Automated Call-site Remediation Patch Generator.
 Generates unified diff patches and applies fixes for contract invariant violations.
 """
 
+import re
 from pathlib import Path
 from typing import List, Tuple
 
@@ -17,25 +18,25 @@ class PatchGenerator:
         """Produce (original_line, replacement_line) for a violation snippet."""
         orig = violation.snippet.strip()
         callee = violation.callee_name
+        call_pattern = re.compile(rf"((?:[A-Za-z_]\w*\.)*{re.escape(callee)}\s*\()")
 
         # Case 1: Unawaited coroutine call
         if "Unawaited coroutine" in violation.reason:
-            # Add 'await ' before callee invocation if not present
-            if f"{callee}(" in orig and not orig.startswith("await "):
-                # If assigned: x = callee(...) -> x = await callee(...)
-                if "=" in orig:
-                    left, right = orig.split("=", 1)
-                    repl = f"{left.strip()} = await {right.strip()}"
-                elif orig.startswith("return "):
-                    repl = orig.replace("return ", "return await ", 1)
-                else:
-                    repl = f"await {orig}"
+            already_awaited = re.search(
+                rf"\bawait\s+(?:[A-Za-z_]\w*\.)*{re.escape(callee)}\s*\(",
+                orig,
+            )
+            if not already_awaited and call_pattern.search(orig):
+                repl = call_pattern.sub(r"await \1", orig, count=1)
                 return orig, repl
 
         # Case 2: Awaiting synchronous function
         if "Awaiting synchronous function" in violation.reason:
-            if "await " in orig:
-                repl = orig.replace("await ", "", 1).strip()
+            await_pattern = re.compile(
+                rf"\bawait\s+((?:[A-Za-z_]\w*\.)*{re.escape(callee)}\s*\()"
+            )
+            if await_pattern.search(orig):
+                repl = await_pattern.sub(r"\1", orig, count=1)
                 return orig, repl
 
         return orig, orig
@@ -44,7 +45,6 @@ class PatchGenerator:
     def generate_patch(cls, violations: List[ContractViolation], root_path: Path) -> str:
         """Generate a unified diff patch string for all resolvable violations."""
         diff_chunks = []
-        files_seen = set()
 
         for v in violations:
             caller_file = root_path / v.caller_file
@@ -59,7 +59,6 @@ class PatchGenerator:
             header = f"--- a/{rel_path}\n+++ b/{rel_path}\n@@ -{v.caller_line},1 +{v.caller_line},1 @@\n"
             chunk = f"{header}-  {orig_line}\n+  {repl_line}\n"
             diff_chunks.append(chunk)
-            files_seen.add(rel_path)
 
         return "".join(diff_chunks)
 
@@ -83,9 +82,7 @@ class PatchGenerator:
                 if 1 <= v.caller_line <= len(lines):
                     current_line = lines[v.caller_line - 1]
                     if orig_line in current_line:
-                        # Replace matching snippet while preserving indentation
-                        indent = current_line[: len(current_line) - len(current_line.lstrip())]
-                        lines[v.caller_line - 1] = f"{indent}{repl_line.strip()}"
+                        lines[v.caller_line - 1] = current_line.replace(orig_line, repl_line, 1)
                         caller_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
                         applied_count += 1
             except Exception:

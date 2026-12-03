@@ -53,10 +53,14 @@ def _parse_unified_diff(stdout: str) -> Dict[str, Set[int]]:
     current_file: Optional[str] = None
 
     for line in stdout.splitlines():
-        if line.startswith("+++ b/"):
+        if line.startswith("diff --git "):
+            current_file = None
+        elif line.startswith("+++ b/"):
             current_file = line[6:].strip().replace("\\", "/")
             if current_file not in diff_lines:
                 diff_lines[current_file] = set()
+        elif line.startswith("+++ "):
+            current_file = None
         elif line.startswith("@@ ") and current_file:
             try:
                 hunk_header = line.split("@@")[1].strip()
